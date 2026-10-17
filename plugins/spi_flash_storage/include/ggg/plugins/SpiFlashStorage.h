@@ -97,11 +97,13 @@ public:
     // --- IPlugin Lifecycle ---
     bool begin() override;
     void onEvent(const system::SystemEvent& event) override;
-    void tick() override;
+    bool requiresTick() const override { return false; }
+    void tick() override {}
 
     // --- IStorage Transactional Interface ---
     hal::StorageHandle_t beginWrite() override;
     size_t writeData(hal::StorageHandle_t handle, const uint8_t* data, size_t len) override;
+    size_t writeDataAt(hal::StorageHandle_t handle, size_t offset, const uint8_t* data, size_t len) override;
     bool commitWrite(hal::StorageHandle_t handle) override;
     void abortWrite(hal::StorageHandle_t handle) override;
     size_t readData(hal::StorageHandle_t handle, size_t offset, uint8_t* dest, size_t len) override;

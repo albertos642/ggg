@@ -42,9 +42,13 @@ public:
     // Called by SystemBusTask whenever an event is dispatched from the queue.
     virtual void onEvent(const system::SystemEvent& event) override = 0;
 
-    // Called by TickTask for low-priority periodic polling.
+    // Indicates whether this plugin requires periodic polling by TickTask.
+    // Purely reactive / event-driven plugins return false (default) to eliminate tick call overhead.
+    virtual bool requiresTick() const { return false; }
+
+    // Called by TickTask for low-priority periodic polling ONLY if requiresTick() returns true.
     // MUST be strictly non-blocking (immediate return).
-    virtual void tick() = 0;
+    virtual void tick() {}
 };
 
 } // namespace core

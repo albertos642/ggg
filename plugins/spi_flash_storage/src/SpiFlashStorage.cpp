@@ -162,9 +162,6 @@ void SpiFlashStorage::onEvent(const system::SystemEvent& event) {
     (void)event;
 }
 
-void SpiFlashStorage::tick() {
-}
-
 int SpiFlashStorage::findSlotByHandle(hal::StorageHandle_t handle) const {
     if (handle == GGG_INVALID_HANDLE) {
         return -1;
@@ -245,6 +242,14 @@ hal::StorageHandle_t SpiFlashStorage::beginWrite() {
 }
 
 size_t SpiFlashStorage::writeData(hal::StorageHandle_t handle, const uint8_t* data, size_t len) {
+    int slotIdx = findSlotByHandle(handle);
+    if (slotIdx < 0) {
+        return 0;
+    }
+    return writeDataAt(handle, _slots[slotIdx].currentWriteOffset, data, len);
+}
+
+size_t SpiFlashStorage::writeDataAt(hal::StorageHandle_t handle, size_t offset, const uint8_t* data, size_t len) {
     if (!_isInitialized || data == nullptr || len == 0) {
         return 0;
     }
@@ -260,13 +265,17 @@ size_t SpiFlashStorage::writeData(hal::StorageHandle_t handle, const uint8_t* da
     }
 
     size_t maxPayload = getMaxPayloadPerRecord();
-    if (slot.currentWriteOffset + len > maxPayload) {
-        len = (slot.currentWriteOffset < maxPayload) ? (maxPayload - slot.currentWriteOffset) : 0;
+    if (offset >= maxPayload) {
+        return 0;
+    }
+
+    if (offset + len > maxPayload) {
+        len = maxPayload - offset;
     }
 
     size_t written = 0;
     while (written < len) {
-        uint32_t flashAddr = slot.sectorAddress + (uint32_t)FLASH_HEADER_SIZE + slot.currentWriteOffset;
+        uint32_t flashAddr = slot.sectorAddress + (uint32_t)FLASH_HEADER_SIZE + (uint32_t)(offset + written);
         size_t pageOffset = flashAddr & 0xFF;
         size_t pageSpace = 256 - pageOffset;
         size_t chunk = (len - written < pageSpace) ? (len - written) : pageSpace;
@@ -275,11 +284,13 @@ size_t SpiFlashStorage::writeData(hal::StorageHandle_t handle, const uint8_t* da
             break;
         }
 
-        slot.currentWriteOffset += chunk;
         written += chunk;
     }
 
-    slot.totalLength = slot.currentWriteOffset;
+    if (offset + written > slot.totalLength) {
+        slot.totalLength = static_cast<uint32_t>(offset + written);
+    }
+    slot.currentWriteOffset = slot.totalLength;
     return written;
 }
 

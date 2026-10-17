@@ -37,8 +37,8 @@
 #define STATUS_BUSY_MASK    0x01
 
 extern "C" {
-__attribute__((weak)) void muonSpiLock() {}
-__attribute__((weak)) void muonSpiUnlock() {}
+__attribute__((weak)) void gggSpiLock() {}
+__attribute__((weak)) void gggSpiUnlock() {}
 }
 
 namespace ggg {
@@ -67,7 +67,7 @@ HardwareSpiFlashHal::HardwareSpiFlashHal(uint32_t csPin, uint32_t sckPin, uint32
 }
 
 void HardwareSpiFlashHal::select() {
-    muonSpiLock();
+    gggSpiLock();
     _spi->beginTransaction(SPISettings(2000000, MSBFIRST, SPI_MODE0));
     digitalWrite(_csPin, LOW);
 }
@@ -75,7 +75,7 @@ void HardwareSpiFlashHal::select() {
 void HardwareSpiFlashHal::deselect() {
     digitalWrite(_csPin, HIGH);
     _spi->endTransaction();
-    muonSpiUnlock();
+    gggSpiUnlock();
 }
 
 bool HardwareSpiFlashHal::begin() {

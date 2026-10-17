@@ -328,6 +328,85 @@ public:
     void tick() override { tickCount++; }
 };
 
+void test_ram_storage_write_data_at(void) {
+    ggg::hal::RamStorage storage;
+    ggg::hal::StorageHandle_t h = storage.beginWrite();
+    TEST_ASSERT_NOT_EQUAL(GGG_INVALID_HANDLE, h);
+
+    // Write chunk 2 first at offset 10: "WORLD"
+    const uint8_t chunk2[] = "WORLD";
+    TEST_ASSERT_EQUAL_size_t(5, storage.writeDataAt(h, 10, chunk2, 5));
+
+    // Write chunk 1 at offset 0: "HELLO_____"
+    const uint8_t chunk1[] = "HELLO_____";
+    TEST_ASSERT_EQUAL_size_t(10, storage.writeDataAt(h, 0, chunk1, 10));
+
+    TEST_ASSERT_TRUE(storage.commitWrite(h));
+    TEST_ASSERT_EQUAL_size_t(15, storage.getSize(h));
+
+    uint8_t readBuf[16] = {0};
+    TEST_ASSERT_EQUAL_size_t(15, storage.readData(h, 0, readBuf, sizeof(readBuf)));
+    TEST_ASSERT_EQUAL_STRING_LEN("HELLO_____WORLD", (char*)readBuf, 15);
+}
+
+class MockReactivePlugin : public ggg::core::IPlugin {
+public:
+    int eventCount = 0;
+    int tickCount = 0;
+    bool begin() override { return true; }
+    void onEvent(const ggg::system::SystemEvent& event) override {
+        (void)event;
+        eventCount++;
+    }
+    bool requiresTick() const override { return false; }
+    void tick() override { tickCount++; }
+};
+
+class MockTickablePlugin : public ggg::core::IPlugin {
+public:
+    int eventCount = 0;
+    int tickCount = 0;
+    bool begin() override { return true; }
+    void onEvent(const ggg::system::SystemEvent& event) override {
+        (void)event;
+        eventCount++;
+    }
+    bool requiresTick() const override { return true; }
+    void tick() override { tickCount++; }
+};
+
+void test_plugin_registry_selective_ticking(void) {
+    ggg::core::PluginRegistry& reg = ggg::core::PluginRegistry::getInstance();
+    reg.reset();
+    ggg::system::SystemBus& bus = ggg::system::SystemBus::getInstance();
+    bus.reset();
+
+    MockReactivePlugin reactive;
+    MockTickablePlugin tickable;
+
+    TEST_ASSERT_TRUE(reg.registerPlugin(&reactive));
+    TEST_ASSERT_TRUE(reg.registerPlugin(&tickable));
+
+    TEST_ASSERT_EQUAL_size_t(2, reg.getPluginCount());
+    TEST_ASSERT_EQUAL_size_t(1, reg.getTickableCount()); // Only tickable plugin is registered for ticks!
+
+    // Dispatch tickAll
+    reg.tickAll();
+    TEST_ASSERT_EQUAL_INT(1, tickable.tickCount);
+    TEST_ASSERT_EQUAL_INT(0, reactive.tickCount); // Purely reactive plugin had zero tick overhead!
+
+    // Event bus integration via registry
+    ggg::system::SystemEvent evt = {};
+    evt.type = ggg::system::GGG_EVT_STARTUP;
+    bus.publish(evt);
+    bus.dispatchOne();
+
+    TEST_ASSERT_EQUAL_INT(1, tickable.eventCount);
+    TEST_ASSERT_EQUAL_INT(1, reactive.eventCount);
+
+    reg.reset();
+}
+
 void test_plugin_event_listener_integration(void) {
     ggg::system::SystemBus& bus = ggg::system::SystemBus::getInstance();
     bus.reset();
@@ -366,12 +445,14 @@ int main(int argc, char **argv) {
     RUN_TEST(test_ram_storage_abort_rollback);
     RUN_TEST(test_ram_storage_capacity_exhaustion);
     RUN_TEST(test_ram_storage_stale_handle_protection);
+    RUN_TEST(test_ram_storage_write_data_at);
 
-    // 3. SystemBus RTOS Core
+    // 3. SystemBus RTOS Core & Plugin Registry
     RUN_TEST(test_system_bus_subscribe_unsubscribe);
     RUN_TEST(test_system_bus_publish_dispatch);
     RUN_TEST(test_system_bus_queue_saturation);
     RUN_TEST(test_plugin_event_listener_integration);
+    RUN_TEST(test_plugin_registry_selective_ticking);
 
     return UNITY_END();
 }

@@ -113,6 +113,7 @@ public:
 
     bool begin() override;
     void onEvent(const system::SystemEvent& event) override;
+    bool requiresTick() const override { return true; }
     void tick() override;
 
     /**

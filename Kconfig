@@ -93,7 +93,7 @@ menu "Hardware Abstraction Layer (HAL) Options"
 
             config GGG_STORAGE_RAM_POOL
                 bool "Static RAM Pool Storage"
-                depends on !MUON_STORAGE_BACKEND_SPI_FLASH
+                depends on !GGG_STORAGE_CUSTOM_OVERRIDE
                 help
                   In-memory fixed-size block storage (Zero-Malloc).
 
@@ -104,6 +104,13 @@ menu "Hardware Abstraction Layer (HAL) Options"
                   External SPI NOR flash memory.
         endchoice
 
+        config GGG_STORAGE_CUSTOM_OVERRIDE
+            bool "Disable Default RAM Pool (External Storage Override)"
+            default n
+            help
+              Explicitly disables the default RAM storage pool when an external storage
+              driver is selected by the upper application layer.
+
         config GGG_STORAGE_MAX_RECORDS
             int "Maximum Concurrent Storage Records"
             default 8
@@ -113,7 +120,7 @@ menu "Hardware Abstraction Layer (HAL) Options"
         config GGG_STORAGE_RAM_POOL_SIZE
             int "RAM Pool Total Size (bytes)"
             default 4096
-            depends on GGG_STORAGE_RAM_POOL && !MUON_STORAGE_BACKEND_SPI_FLASH
+            depends on GGG_STORAGE_RAM_POOL && !GGG_STORAGE_CUSTOM_OVERRIDE
             help
               Total bytes statically reserved for the RAM storage pool.
     endmenu

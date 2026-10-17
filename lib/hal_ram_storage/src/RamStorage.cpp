@@ -80,6 +80,14 @@ StorageHandle_t RamStorage::beginWrite() {
 }
 
 size_t RamStorage::writeData(StorageHandle_t handle, const uint8_t* data, size_t len) {
+    int idx = findSlotIndexByHandle(handle);
+    if (idx < 0) {
+        return 0;
+    }
+    return writeDataAt(handle, _slots[idx].size, data, len);
+}
+
+size_t RamStorage::writeDataAt(StorageHandle_t handle, size_t offset, const uint8_t* data, size_t len) {
     if (data == nullptr || len == 0) {
         return 0;
     }
@@ -94,16 +102,18 @@ size_t RamStorage::writeData(StorageHandle_t handle, const uint8_t* data, size_t
         return 0; // Cannot write to COMMITTED or FREE slots
     }
 
-    if (slot.size >= SLOT_CAPACITY) {
-        return 0; // Slot capacity reached
+    if (offset >= SLOT_CAPACITY) {
+        return 0; // Offset beyond slot capacity
     }
 
-    size_t remaining = SLOT_CAPACITY - slot.size;
+    size_t remaining = SLOT_CAPACITY - offset;
     size_t toCopy = (len < remaining) ? len : remaining;
 
     if (toCopy > 0) {
-        memcpy(&slot.data[slot.size], data, toCopy);
-        slot.size += toCopy;
+        memcpy(&slot.data[offset], data, toCopy);
+        if (offset + toCopy > slot.size) {
+            slot.size = offset + toCopy;
+        }
     }
 
     return toCopy;

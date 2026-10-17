@@ -46,6 +46,9 @@ public:
     // Appends data to an opened record.
     virtual size_t writeData(StorageHandle_t handle, const uint8_t* data, size_t len) = 0;
     
+    // Writes data into an opened record at specified offset (supports random-access / out-of-order streaming).
+    virtual size_t writeDataAt(StorageHandle_t handle, size_t offset, const uint8_t* data, size_t len) = 0;
+    
     // Commits the record, making it durable and accessible for reading.
     virtual bool commitWrite(StorageHandle_t handle) = 0;
     

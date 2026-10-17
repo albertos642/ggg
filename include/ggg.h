@@ -29,6 +29,7 @@
 #include "ggg/system/IEventListener.h"
 #include "ggg/system/SystemBus.h"
 #include "ggg/core/IPlugin.h"
+#include "ggg/core/PluginRegistry.h"
 #include "ggg/hal/IStream.h"
 #include "ggg/hal/IStorage.h"
 

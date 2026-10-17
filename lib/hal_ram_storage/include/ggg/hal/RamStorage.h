@@ -34,7 +34,7 @@
 #endif
 
 // Default compile-time configuration fallback if not set via Kconfig
-#if (defined(CONFIG_MUON_STORAGE_BACKEND_SPI_FLASH) || defined(CONFIG_GGG_STORAGE_FLASH_SPI)) && !defined(RUN_NATIVE_TESTS)
+#if (defined(CONFIG_GGG_STORAGE_CUSTOM_OVERRIDE) || defined(CONFIG_GGG_STORAGE_FLASH_SPI)) && !defined(RUN_NATIVE_TESTS)
 #undef CONFIG_GGG_STORAGE_RAM_POOL_SIZE
 #define CONFIG_GGG_STORAGE_RAM_POOL_SIZE 0
 #undef CONFIG_GGG_STORAGE_MAX_RECORDS
@@ -85,6 +85,7 @@ public:
     // --- IStorage Pure Virtual Interface Implementation ---
     StorageHandle_t beginWrite() override;
     size_t writeData(StorageHandle_t handle, const uint8_t* data, size_t len) override;
+    size_t writeDataAt(StorageHandle_t handle, size_t offset, const uint8_t* data, size_t len) override;
     bool commitWrite(StorageHandle_t handle) override;
     void abortWrite(StorageHandle_t handle) override;
     size_t readData(StorageHandle_t handle, size_t offset, uint8_t* dest, size_t len) override;
