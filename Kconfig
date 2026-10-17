@@ -25,16 +25,21 @@
 
 mainmenu "GGG (General Gadget Generator) Configuration"
 
+# Include Target Platform and Architecture Configuration
+orsource "Kconfig.platform"
+
 menu "System & RTOS Configuration"
 
     choice
         prompt "Operating System Kernel"
+        default GGG_RTOS_NATIVE if CHIP_HOST_NATIVE
         default GGG_RTOS_FREERTOS
         help
           Select the real-time operating system kernel for GGG.
 
         config GGG_RTOS_FREERTOS
             bool "FreeRTOS"
+            depends on !CHIP_HOST_NATIVE
             help
               Use FreeRTOS (standard for embedded targets like SAMD21, ESP32, STM32).
 
@@ -44,6 +49,32 @@ menu "System & RTOS Configuration"
               Use native thread/mock implementation for host compilation and unit tests.
     endchoice
 
+    if HAS_DUAL_CORE
+    menu "Dual-Core SMP Task Affinity & Pinning"
+        config GGG_TASK_PINNING_ENABLED
+            bool "Enable FreeRTOS Task Pinning to Specific Cores"
+            default y
+            help
+              Pins kernel and driver tasks to dedicated CPU cores on dual-core SoCs (e.g. ESP32-S3).
+
+        config GGG_SYSTEM_BUS_CORE_ID
+            int "SystemBus Task Core ID"
+            default 0
+            range 0 1
+            depends on GGG_TASK_PINNING_ENABLED
+            help
+              CPU core on which the SystemBus event dispatcher executes (0 = Protocol Core).
+
+        config GGG_TICK_TASK_CORE_ID
+            int "TickTask Core ID"
+            default 0
+            range 0 1
+            depends on GGG_TASK_PINNING_ENABLED
+            help
+              CPU core on which the periodic TickTask executes (0 = Protocol Core).
+    endmenu
+    endif
+
     config GGG_SYSTEM_BUS_QUEUE_SIZE
         int "SystemBus Event Queue Depth"
         default 16
@@ -52,6 +83,7 @@ menu "System & RTOS Configuration"
 
     config GGG_SYSTEM_BUS_TASK_STACK_SIZE
         int "SystemBus Task Stack Size (words)"
+        default 4096 if CHIP_ESP32S3
         default 256
         help
           Stack depth allocated statically for the high-priority SystemBusTask.
@@ -64,6 +96,7 @@ menu "System & RTOS Configuration"
 
     config GGG_TICK_TASK_STACK_SIZE
         int "TickTask Stack Size (words)"
+        default 4096 if CHIP_ESP32S3
         default 256
         help
           Stack depth allocated statically for the periodic TickTask.
@@ -113,21 +146,35 @@ menu "Hardware Abstraction Layer (HAL) Options"
 
         config GGG_STORAGE_MAX_RECORDS
             int "Maximum Concurrent Storage Records"
+            default 32 if CHIP_ESP32S3
             default 8
             help
               Maximum number of open or committed records in the storage manager.
 
         config GGG_STORAGE_RAM_POOL_SIZE
             int "RAM Pool Total Size (bytes)"
+            default 65536 if CHIP_ESP32S3
+            default 16384 if CHIP_HOST_NATIVE
             default 4096
             depends on GGG_STORAGE_RAM_POOL && !GGG_STORAGE_CUSTOM_OVERRIDE
             help
-              Total bytes statically reserved for the RAM storage pool.
+              Total bytes reserved for the RAM storage pool.
+
+        if HAS_PSRAM
+        config GGG_STORAGE_RAM_IN_PSRAM
+            bool "Allocate RAM Storage Pool in External PSRAM"
+            depends on GGG_STORAGE_RAM_POOL && !GGG_STORAGE_CUSTOM_OVERRIDE
+            default y
+            help
+              Allocates the block pool dynamically at startup in the 2MB external PSRAM
+              via heap_caps_malloc(MALLOC_CAP_SPIRAM), preventing internal SRAM exhaustion.
+        endif
     endmenu
 
     menu "Stream Subsystem"
         config GGG_STREAM_BUFFER_SIZE
             int "Default Stream Ring-Buffer Size (bytes)"
+            default 1024 if CHIP_ESP32S3
             default 256
             help
               Size of static circular buffers for IInputStream / IOutputStream.

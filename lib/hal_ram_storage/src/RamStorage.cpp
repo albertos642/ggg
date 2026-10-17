@@ -25,10 +25,23 @@
 #include "ggg/hal/RamStorage.h"
 #include <cstring>
 
+#if defined(CONFIG_GGG_STORAGE_RAM_IN_PSRAM) && defined(ESP_PLATFORM)
+#include "esp_heap_caps.h"
+#endif
+
 namespace ggg {
 namespace hal {
 
-RamStorage::RamStorage() : _generationCounter(1) {
+RamStorage::RamStorage() : _slots(nullptr), _generationCounter(1) {
+#if defined(CONFIG_GGG_STORAGE_RAM_IN_PSRAM) && defined(ESP_PLATFORM)
+    _slots = static_cast<StorageSlot*>(heap_caps_malloc(sizeof(StorageSlot) * MAX_RECORDS, MALLOC_CAP_SPIRAM));
+    if (!_slots) {
+        // Fallback to internal heap if PSRAM allocation fails or SPIRAM uninitialized
+        _slots = static_cast<StorageSlot*>(malloc(sizeof(StorageSlot) * MAX_RECORDS));
+    }
+#else
+    _slots = _staticSlots;
+#endif
     clear();
 }
 

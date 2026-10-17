@@ -108,7 +108,10 @@ private:
         uint8_t   data[SLOT_CAPACITY];
     };
 
-    StorageSlot _slots[MAX_RECORDS];
+    StorageSlot* _slots;
+#if !defined(CONFIG_GGG_STORAGE_RAM_IN_PSRAM) || !defined(ESP_PLATFORM)
+    StorageSlot  _staticSlots[MAX_RECORDS];
+#endif
     uint8_t     _generationCounter;
 
     int findSlotIndexByHandle(StorageHandle_t handle) const;

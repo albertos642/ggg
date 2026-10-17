@@ -1,0 +1,131 @@
+# @file Kconfig.platform
+# @brief Platform, SoC, and board target configuration with dynamic hardware capability flags.
+#
+# @author Alberto Soncini <alberto@synergon-lab.xyz>
+# @copyright Copyright (c) 2012-2026 Alberto Soncini.
+# @license GPL-3.0-or-later
+
+menu "Target Platform & Architecture Configuration"
+
+    choice
+        prompt "Target Board / Development Kit"
+        default BOARD_ADAFRUIT_FEATHER_M0
+        help
+          Select the active hardware development board or target platform.
+          Selecting a board automatically configures the corresponding SoC,
+          CPU architecture, toolchain, and attached hardware peripherals.
+
+        config BOARD_ADAFRUIT_FEATHER_M0
+            bool "Adafruit Feather M0 LoRa (SAMD21G18A + SX1276)"
+            help
+              Atmel SAMD21G18A (ARM Cortex-M0+ 48MHz, 32KB RAM, 256KB Flash)
+              with onboard Semtech SX1276 / RFM95W transceiver.
+
+        config BOARD_WAVESHARE_ESP32S3_LR1121
+            bool "Waveshare ESP32-S3-LR1121-HF (ESP32-S3FH4R2 + LR1121)"
+            help
+              Espressif ESP32-S3FH4R2 (Xtensa Dual-Core LX7 240MHz, 512KB SRAM,
+              2MB PSRAM, 4MB Flash) with onboard Semtech LR1121 Sub-GHz / 2.4GHz
+              transceiver, 32MHz TCXO, and RTC6603SP RF switch.
+
+        config BOARD_NATIVE_POSIX
+            bool "Native Host Desktop (POSIX / Windows / Unit Tests)"
+            help
+              Compiles natively on developer host (x86_64) for execution of
+              desktop simulation and automated test suites.
+
+        config BOARD_CUSTOM
+            bool "Custom Hardware Platform / Manual Specification"
+            help
+              Manually specify chip architecture, core options, and peripheral flags.
+    endchoice
+
+    # -------------------------------------------------------------
+    # Microcontroller (SoC) Selection
+    # -------------------------------------------------------------
+    config CHIP_SAMD21G18A
+        bool "Microchip SAMD21G18A (ARM Cortex-M0+)" if BOARD_CUSTOM
+        default y if BOARD_ADAFRUIT_FEATHER_M0
+        select ARCH_ARM
+
+    config CHIP_ESP32S3
+        bool "Espressif ESP32-S3 (Xtensa Dual-Core LX7)" if BOARD_CUSTOM
+        default y if BOARD_WAVESHARE_ESP32S3_LR1121
+        select ARCH_XTENSA
+        select HAS_DUAL_CORE
+        select HAS_PSRAM
+        select HAS_WIFI
+        select HAS_BLE
+        select HAS_HARDWARE_SHA
+        select TOOLCHAIN_ESP_IDF
+
+    config CHIP_HOST_NATIVE
+        bool "Host Native Architecture (Desktop Simulation)" if BOARD_CUSTOM
+        default y if BOARD_NATIVE_POSIX
+        select ARCH_NATIVE
+        select TOOLCHAIN_NATIVE
+
+    # Auto-selected / Hidden symbols for Architecture
+    config ARCH_ARM
+        bool "ARM Architecture"
+        default y if CHIP_SAMD21G18A
+
+    config ARCH_XTENSA
+        bool "Xtensa Architecture"
+        default y if CHIP_ESP32S3
+
+    config ARCH_NATIVE
+        bool "Native Architecture"
+        default y if CHIP_HOST_NATIVE
+
+    # Hardware Capability Flags (Gating flags for modular dependencies)
+    config HAS_DUAL_CORE
+        bool "Has Dual-Core Symmetric Multiprocessing"
+        default y if CHIP_ESP32S3
+
+    config HAS_PSRAM
+        bool "Has External Pseudo-SRAM (PSRAM)"
+        default y if CHIP_ESP32S3
+
+    config HAS_WIFI
+        bool "Has Onboard 802.11 Wi-Fi"
+        default y if CHIP_ESP32S3
+
+    config HAS_BLE
+        bool "Has Onboard Bluetooth 5.0 (BLE)"
+        default y if CHIP_ESP32S3
+
+    config HAS_HARDWARE_SHA
+        bool "Has Hardware Cryptographic Accelerator"
+        default y if CHIP_ESP32S3
+
+    config HAS_LORA_LR1121
+        bool "Has Semtech LR1121 Transceiver"
+        default y if BOARD_WAVESHARE_ESP32S3_LR1121
+
+    config HAS_LORA_SX1276
+        bool "Has Semtech SX1276 Transceiver"
+        default y if BOARD_ADAFRUIT_FEATHER_M0
+
+    config HAS_TCXO
+        bool "Has Temperature Compensated Crystal Oscillator (TCXO)"
+        default y if BOARD_WAVESHARE_ESP32S3_LR1121
+
+    config HAS_RF_SWITCH
+        bool "Has Active Front-End RF Switch (e.g. RTC6603SP)"
+        default y if BOARD_WAVESHARE_ESP32S3_LR1121
+
+    # Active Toolchain / Runtime Framework
+    config TOOLCHAIN_ESP_IDF
+        bool "Use Native ESP-IDF Toolchain & Framework"
+        default y if CHIP_ESP32S3
+
+    config TOOLCHAIN_ARDUINO
+        bool "Use Arduino Framework"
+        default y if CHIP_SAMD21G18A
+
+    config TOOLCHAIN_NATIVE
+        bool "Use Host C++ Toolchain"
+        default y if CHIP_HOST_NATIVE
+
+endmenu

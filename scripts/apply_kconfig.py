@@ -110,15 +110,28 @@ def locate_kconfig_files(ggg_root, project_dir):
     else:
         kconfig_file = None
 
-    proj_dot_config = os.path.join(project_dir, ".config")
-    ggg_dot_config = os.path.join(ggg_root, ".config")
-    
-    if os.path.isfile(proj_dot_config):
-        dot_config_file = proj_dot_config
-    elif os.path.isfile(ggg_dot_config):
-        dot_config_file = ggg_dot_config
-    else:
-        dot_config_file = None
+    dot_config_file = None
+    if IS_PIO_ENV:
+        pioenv = env.get("PIOENV", "")
+        if pioenv:
+            cand_env_configs = [
+                os.path.join(project_dir, f".config.{pioenv}"),
+                os.path.join(project_dir, f"{pioenv}.config"),
+                os.path.join(ggg_root, f".config.{pioenv}"),
+                os.path.join(ggg_root, f"{pioenv}.config")
+            ]
+            for cand in cand_env_configs:
+                if os.path.isfile(cand):
+                    dot_config_file = cand
+                    break
+
+    if not dot_config_file:
+        proj_dot_config = os.path.join(project_dir, ".config")
+        ggg_dot_config = os.path.join(ggg_root, ".config")
+        if os.path.isfile(proj_dot_config):
+            dot_config_file = proj_dot_config
+        elif os.path.isfile(ggg_dot_config):
+            dot_config_file = ggg_dot_config
 
     return kconfig_file, dot_config_file
 
