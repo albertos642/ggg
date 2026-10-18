@@ -30,7 +30,7 @@
 #include <stdint.h>
 #include <stddef.h>
 
-#if !defined(ESP_PLATFORM) && __has_include("autoconf.h")
+#if __has_include("autoconf.h")
 #include "autoconf.h"
 #endif
 

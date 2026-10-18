@@ -25,7 +25,7 @@
 #include "ggg/system/SystemBus.h"
 
 // Check if FreeRTOS target is active and not building for native host simulation
-#if defined(CONFIG_GGG_RTOS_FREERTOS) && !defined(GGG_TARGET_NATIVE) && !defined(TARGET_NATIVE)
+#if (defined(CONFIG_GGG_RTOS_FREERTOS) || defined(ESP_PLATFORM) || defined(FREERTOS_SAMD21)) && !defined(GGG_TARGET_NATIVE) && !defined(TARGET_NATIVE)
 
 #if defined(ESP_PLATFORM)
 #include "freertos/FreeRTOS.h"
@@ -60,7 +60,9 @@ SystemBus::SystemBus() : _listenerCount(0), _initialized(false) {
 
 bool SystemBus::init() {
     if (_eventQueue == nullptr) {
-#if defined(configSUPPORT_STATIC_ALLOCATION) && (configSUPPORT_STATIC_ALLOCATION == 1)
+#if defined(ESP_PLATFORM)
+        _eventQueue = xQueueCreate(QUEUE_SIZE, sizeof(SystemEvent));
+#elif defined(configSUPPORT_STATIC_ALLOCATION) && (configSUPPORT_STATIC_ALLOCATION == 1)
         _eventQueue = xQueueCreateStatic(
             QUEUE_SIZE,
             sizeof(SystemEvent),
@@ -141,6 +143,9 @@ bool SystemBus::publishFromISR(const SystemEvent& event) {
 void SystemBus::processEventsTask() {
     if (_eventQueue == nullptr) {
         init();
+    }
+    if (_eventQueue == nullptr) {
+        return;
     }
     SystemEvent event;
     while (true) {
