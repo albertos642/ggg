@@ -111,7 +111,20 @@ def locate_kconfig_files(ggg_root, project_dir):
         kconfig_file = None
 
     dot_config_file = None
-    if IS_PIO_ENV:
+
+    # 1. Explicit environment variable override (KCONFIG_CONFIG)
+    env_kconfig = os.environ.get("KCONFIG_CONFIG")
+    if env_kconfig and os.path.isfile(env_kconfig):
+        dot_config_file = os.path.abspath(env_kconfig)
+
+    # 2. Project active .config takes primary precedence (standard Kconfig / menuconfig workflow)
+    if not dot_config_file:
+        proj_dot_config = os.path.join(project_dir, ".config")
+        if os.path.isfile(proj_dot_config):
+            dot_config_file = proj_dot_config
+
+    # 3. Environment-specific fallback (.config.<pioenv>) if no active project .config exists
+    if not dot_config_file and IS_PIO_ENV:
         pioenv = env.get("PIOENV", "")
         if pioenv:
             cand_env_configs = [
@@ -125,12 +138,10 @@ def locate_kconfig_files(ggg_root, project_dir):
                     dot_config_file = cand
                     break
 
+    # 4. GGG root fallback .config
     if not dot_config_file:
-        proj_dot_config = os.path.join(project_dir, ".config")
         ggg_dot_config = os.path.join(ggg_root, ".config")
-        if os.path.isfile(proj_dot_config):
-            dot_config_file = proj_dot_config
-        elif os.path.isfile(ggg_dot_config):
+        if os.path.isfile(ggg_dot_config):
             dot_config_file = ggg_dot_config
 
     return kconfig_file, dot_config_file
