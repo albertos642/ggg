@@ -285,6 +285,20 @@ def main():
     for hdr in target_headers:
         os.makedirs(os.path.dirname(hdr), exist_ok=True)
         kconf.write_autoconf(hdr)
+        try:
+            with open(hdr, "r", encoding="utf-8") as f:
+                hdr_content = f.read()
+            # Prevent compiler redefinition warnings when sdkconfig.h is also present
+            clean_hdr = re.sub(
+                r'^(#define\s+(CONFIG_\w+))',
+                r'#ifdef \2\n#undef \2\n#endif\n\1',
+                hdr_content,
+                flags=re.MULTILINE
+            )
+            with open(hdr, "w", encoding="utf-8") as f:
+                f.write(clean_hdr)
+        except Exception as e:
+            print(f"[!] Warning: failed to post-process {hdr}: {e}")
         print(f"[+] autoconf.h generated: {os.path.relpath(hdr, project_dir)}")
 
     # Index symbol definitions
@@ -369,31 +383,48 @@ def main():
 
     # Inject into PlatformIO / SCons build environment
     if IS_PIO_ENV:
+        is_espidf = False
+        frameworks = env.get("PIOFRAMEWORK", [])
+        if isinstance(frameworks, str):
+            frameworks = [frameworks]
+        is_espidf = "espidf" in frameworks or env.get("FRAMEWORK") == "espidf" or "espidf" in str(env.get("PIOFRAMEWORK", ""))
+        try:
+            pio_cfg = env.GetProjectConfig()
+            if pio_cfg.has_option(f"env:{env.get('PIOENV')}", "framework"):
+                fw_opt = pio_cfg.get(f"env:{env.get('PIOENV')}", "framework")
+                if "espidf" in fw_opt:
+                    is_espidf = True
+        except Exception:
+            pass
+
         if all_cpp_paths:
             env.Append(CPPPATH=all_cpp_paths)
             print(f"[+] Injected CPPPATH ({len(all_cpp_paths)} paths)")
 
-        if libs_to_inject:
+        if not is_espidf and libs_to_inject:
             print(f"[+] Injected LIB_DEPS ({len(libs_to_inject)} libraries): {libs_to_inject}")
             env.Append(LIB_DEPS=libs_to_inject)
 
-        if extra_lib_dirs:
+        if not is_espidf and extra_lib_dirs:
             env.Append(LIB_EXTRA_DIRS=extra_lib_dirs)
             print(f"[+] Injected LIB_EXTRA_DIRS: {extra_lib_dirs}")
 
         # Compile sources for active modules (plugins, HAL drivers, core modules)
-        for mod_dir, sym in active_modules:
-            src_dir = os.path.join(mod_dir, "src") if os.path.isdir(os.path.join(mod_dir, "src")) else mod_dir
-            if os.path.isdir(src_dir):
-                source_files = [f for f in os.listdir(src_dir) if f.endswith((".cpp", ".c", ".cc", ".S"))]
-                if source_files:
-                    mod_name = os.path.basename(mod_dir)
-                    variant_dir = os.path.join("$BUILD_DIR", "ggg_modules", mod_name)
-                    try:
-                        env.BuildSources(variant_dir, src_dir)
-                        print(f"[+] Registered sources for active module [{mod_name}]: {len(source_files)} files")
-                    except Exception as e:
-                        print(f"[!] Warning: BuildSources for {mod_name} ({e})")
+        # In ESP-IDF, CMake handles component registration via idf_component_register;
+        # running BuildSources in SCons creates duplicate object files that fail at link time.
+        if not is_espidf:
+            for mod_dir, sym in active_modules:
+                src_dir = os.path.join(mod_dir, "src") if os.path.isdir(os.path.join(mod_dir, "src")) else mod_dir
+                if os.path.isdir(src_dir):
+                    source_files = [f for f in os.listdir(src_dir) if f.endswith((".cpp", ".c", ".cc", ".S"))]
+                    if source_files:
+                        mod_name = os.path.basename(mod_dir)
+                        variant_dir = os.path.join("$BUILD_DIR", "ggg_modules", mod_name)
+                        try:
+                            env.BuildSources(variant_dir, src_dir)
+                            print(f"[+] Registered sources for active module [{mod_name}]: {len(source_files)} files")
+                        except Exception as e:
+                            print(f"[!] Warning: BuildSources for {mod_name} ({e})")
 
         # In native environment, also build inactive plugin and lib sources so unit test suites can link all modules
         if env.get("PIOPLATFORM") == "native":
@@ -413,14 +444,22 @@ def main():
                                     except Exception:
                                         pass
 
-        # Register menuconfig custom target
+        # Register menuconfig custom target (only for non-espidf frameworks, as espidf defines its own native target)
         try:
-            if "__PIO_TARGETS" not in env or "menuconfig" not in env["__PIO_TARGETS"]:
+            if not is_espidf and ("__PIO_TARGETS" not in env or "menuconfig" not in env["__PIO_TARGETS"]):
                 env.AddCustomTarget(
                     name="menuconfig",
                     dependencies=None,
                     actions=["menuconfig"],
                     title="Run Kconfig Menu",
+                    description="Launch interactive GGG configuration menu"
+                )
+            if "__PIO_TARGETS" not in env or "ggg_menuconfig" not in env["__PIO_TARGETS"]:
+                env.AddCustomTarget(
+                    name="ggg_menuconfig",
+                    dependencies=None,
+                    actions=["menuconfig"],
+                    title="Run GGG Kconfig Menu",
                     description="Launch interactive GGG configuration menu"
                 )
         except Exception:

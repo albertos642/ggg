@@ -27,7 +27,7 @@
 // Check if FreeRTOS target is active and not building for native host simulation
 #if defined(CONFIG_GGG_RTOS_FREERTOS) && !defined(GGG_TARGET_NATIVE) && !defined(TARGET_NATIVE)
 
-#if defined(ESP_PLATFORM) || defined(CONFIG_TOOLCHAIN_ESP_IDF)
+#if defined(ESP_PLATFORM)
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
 #include "freertos/task.h"
@@ -128,7 +128,7 @@ bool SystemBus::publishFromISR(const SystemEvent& event) {
     }
     BaseType_t xHigherPriorityTaskWoken = pdFALSE;
     BaseType_t status = xQueueSendFromISR(_eventQueue, &event, &xHigherPriorityTaskWoken);
-#if defined(ESP_PLATFORM) || defined(CONFIG_TOOLCHAIN_ESP_IDF)
+#if defined(ESP_PLATFORM)
     if (xHigherPriorityTaskWoken == pdTRUE) {
         portYIELD_FROM_ISR();
     }
