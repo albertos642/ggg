@@ -59,6 +59,11 @@ public:
     virtual void flushRX() = 0;
 };
 
+class ISerialStream : public IInputStream, public IOutputStream {
+public:
+    virtual ~ISerialStream() override = default;
+};
+
 } // namespace hal
 } // namespace ggg
 

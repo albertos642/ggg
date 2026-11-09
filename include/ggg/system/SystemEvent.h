@@ -38,6 +38,8 @@ typedef uint8_t  ModuleId_t;
 constexpr EventId_t GGG_EVT_STARTUP        = 0x0001; // Emitted after system initialization
 constexpr EventId_t GGG_EVT_SYS_TICK       = 0x0002; // Periodic tick event (payload.u32[0] = uptime sec)
 constexpr EventId_t GGG_EVT_HARDWARE_FAULT = 0x000A; // Critical hardware fault (payload.u32[0] = error code)
+constexpr EventId_t GGG_EVT_CONSOLE_LOG    = 0x0020; // Console log message (payload.ptr = const char*, payload.u32[1] = length)
+constexpr EventId_t GGG_EVT_STATUS_LED_REQ = 0x0030; // Status LED pulse/state request (payload.u32[0] = pattern/duration)
 constexpr EventId_t GGG_EVT_APP_TRIGGER    = 0x0100; // Generic input trigger (payload.u32[0] = trigger ID)
 
 struct SystemEvent {

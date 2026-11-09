@@ -420,6 +420,9 @@ def main():
             env.Append(LIB_EXTRA_DIRS=extra_lib_dirs)
             print(f"[+] Injected LIB_EXTRA_DIRS: {extra_lib_dirs}")
 
+        if sys.platform == "win32" and env.get("PIOPLATFORM") == "native":
+            env.Append(LIBS=["ws2_32"])
+
         # Compile sources for active modules (plugins, HAL drivers, core modules)
         # In ESP-IDF, CMake handles component registration via idf_component_register;
         # running BuildSources in SCons creates duplicate object files that fail at link time.
