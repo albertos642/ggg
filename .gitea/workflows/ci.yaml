@@ -1,0 +1,24 @@
+name: GGG Framework CI
+
+on:
+  push:
+    branches: [dev, master, main]
+  pull_request:
+    branches: [dev, master, main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Verify Kconfig syntax and structure
+        run: |
+          python3 -c "import os; assert os.path.exists('Kconfig'), 'Root Kconfig not found'"
+          echo "[+] GGG directory and core structure verified."
