@@ -1,0 +1,7 @@
+{
+    "name": "ggg_plugin_debug",
+    "version": "1.0.0",
+    "description": "GGG Core Diagnostic Debug Plugin",
+    "frameworks": "*",
+    "platforms": "*"
+}

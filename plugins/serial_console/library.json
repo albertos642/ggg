@@ -1,0 +1,7 @@
+{
+    "name": "ggg_plugin_serial_console",
+    "version": "1.0.0",
+    "description": "GGG Interactive Serial Console Plugin",
+    "frameworks": "*",
+    "platforms": "*"
+}

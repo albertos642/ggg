@@ -1,0 +1,86 @@
+# @file Kconfig
+# @brief Configuration menu for GGG Serial Console Plugin.
+#
+# @author Alberto Soncini <alberto@synergon-lab.xyz>
+# @copyright Copyright (c) 2012-2026 Alberto Soncini.
+# @license GPL-3.0-or-later
+
+menuconfig GGG_PLUGIN_SERIAL_CONSOLE
+    bool "Serial Console Plugin (Commands & Logging)"
+    default y
+    help
+      Enables the GGG Serial Console plugin to capture UART commands,
+      dispatch SystemBus events, and render GGG_EVT_CONSOLE_LOG events.
+
+if GGG_PLUGIN_SERIAL_CONSOLE
+
+    config GGG_CONSOLE_MAX_COMMANDS
+        int "Maximum registered serial commands"
+        default 8
+        range 2 16
+
+    menu "Configured Serial Commands"
+
+        config GGG_CONSOLE_CMD1_ENABLE
+            bool "Enable Command 1"
+            default y
+        if GGG_CONSOLE_CMD1_ENABLE
+            config GGG_CONSOLE_CMD1_CHAR
+                string "Command 1 Character"
+                default "T"
+            config GGG_CONSOLE_CMD1_EVENT_ID
+                hex "Command 1 Event ID"
+                default 0x0100
+            config GGG_CONSOLE_CMD1_CODE
+                int "Command 1 Payload Code"
+                default 1
+        endif
+
+        config GGG_CONSOLE_CMD2_ENABLE
+            bool "Enable Command 2"
+            default y
+        if GGG_CONSOLE_CMD2_ENABLE
+            config GGG_CONSOLE_CMD2_CHAR
+                string "Command 2 Character"
+                default "L"
+            config GGG_CONSOLE_CMD2_EVENT_ID
+                hex "Command 2 Event ID"
+                default 0x0100
+            config GGG_CONSOLE_CMD2_CODE
+                int "Command 2 Payload Code"
+                default 2
+        endif
+
+        config GGG_CONSOLE_CMD3_ENABLE
+            bool "Enable Command 3"
+            default y
+        if GGG_CONSOLE_CMD3_ENABLE
+            config GGG_CONSOLE_CMD3_CHAR
+                string "Command 3 Character"
+                default "B"
+            config GGG_CONSOLE_CMD3_EVENT_ID
+                hex "Command 3 Event ID"
+                default 0x0100
+            config GGG_CONSOLE_CMD3_CODE
+                int "Command 3 Payload Code"
+                default 3
+        endif
+
+        config GGG_CONSOLE_CMD4_ENABLE
+            bool "Enable Command 4"
+            default n
+        if GGG_CONSOLE_CMD4_ENABLE
+            config GGG_CONSOLE_CMD4_CHAR
+                string "Command 4 Character"
+                default "R"
+            config GGG_CONSOLE_CMD4_EVENT_ID
+                hex "Command 4 Event ID"
+                default 0x0001
+            config GGG_CONSOLE_CMD4_CODE
+                int "Command 4 Payload Code"
+                default 0
+        endif
+
+    endmenu
+
+endif

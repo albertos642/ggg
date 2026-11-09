@@ -1,0 +1,36 @@
+# @file Kconfig
+# @brief Configuration menu for GGG Status LED Plugin.
+#
+# @author Alberto Soncini <alberto@synergon-lab.xyz>
+# @copyright Copyright (c) 2012-2026 Alberto Soncini.
+# @license GPL-3.0-or-later
+
+menuconfig GGG_PLUGIN_STATUS_LED
+    bool "Status LED Plugin (Activity Blinker & Pin Arbitration)"
+    default y
+    help
+      Enables the GGG Status LED plugin to provide visual activity indications
+      and harmonize pin-sharing with actuators.
+
+if GGG_PLUGIN_STATUS_LED
+
+    config GGG_STATUS_LED_PIN
+        int "Status LED GPIO Pin"
+        default 13
+        help
+          GPIO pin for status indicator LED (e.g. Pin 13 on Feather M0).
+
+    config GGG_STATUS_LED_ACTIVE_HIGH
+        bool "LED is Active High"
+        default y
+        help
+          Set to 'y' if high voltage lights the LED, 'n' if active low.
+
+    config GGG_STATUS_LED_PULSE_MS
+        int "Activity Pulse Duration (ms)"
+        default 60
+        range 10 1000
+        help
+          Duration of the activity blink pulse in milliseconds.
+
+endif
