@@ -1,0 +1,21 @@
+# @file Kconfig
+# @brief Configuration menu for GGG WS2812B Addressable RGB LED Plugin.
+
+menuconfig GGG_PLUGIN_WS2812_LED
+    bool "WS2812B Addressable RGB LED Plugin"
+    default n
+    help
+      Enables event-driven RGB color and blink control via GGG_EVT_RGB_LED_CMD (0x0201).
+
+if GGG_PLUGIN_WS2812_LED
+
+    config GGG_WS2812_PIN
+        int "WS2812B Data GPIO Pin"
+        default 5
+
+    config GGG_WS2812_DEFAULT_BRIGHTNESS
+        int "Default Brightness Scale (1..255)"
+        default 128
+        range 1 255
+
+endif

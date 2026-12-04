@@ -29,6 +29,11 @@
 #include "ggg/plugins/ButtonPlugin.h"
 #include "ggg/plugins/MockSpiFlashHal.h"
 #include "ggg/plugins/SpiFlashStorage.h"
+#include "ggg/plugins/GpioLedPlugin.h"
+#include "ggg/plugins/Ws2812LedPlugin.h"
+#include "ggg/plugins/ServoMg90sPlugin.h"
+#include "ggg/plugins/SdStorage.h"
+#include <stdio.h>
 
 using namespace ggg;
 using namespace ggg::plugins;
@@ -323,6 +328,150 @@ void test_spi_flash_storage_random_access() {
     }
 }
 
+void test_gpio_led_plugin_multi_channel_events() {
+    MockGpioLedHal hal;
+    GpioLedPlugin leds(&hal, true);
+    TEST_ASSERT_TRUE(leds.configureChannel(0, 2, false));
+    TEST_ASSERT_TRUE(leds.configureChannel(1, 3, false));
+    TEST_ASSERT_TRUE(leds.configureChannel(2, 4, false));
+    TEST_ASSERT_TRUE(leds.begin());
+    TEST_ASSERT_EQUAL_UINT32(3, leds.getChannelCount());
+
+    SystemEvent ev = {};
+    ev.type = GGG_EVT_GPIO_LED_CMD;
+    ev.payload.u32[0] = 0;
+    ev.payload.u32[1] = static_cast<uint32_t>(GpioLedAction::ON);
+    SystemBus::getInstance().publish(ev);
+    SystemBus::getInstance().dispatchOne();
+
+    TEST_ASSERT_TRUE(leds.getChannelState(0));
+    TEST_ASSERT_TRUE(hal.getPinLevel(2));
+    TEST_ASSERT_FALSE(leds.getChannelState(1));
+
+    // Toggle channel 2 (Blue)
+    ev.payload.u32[0] = 2;
+    ev.payload.u32[1] = static_cast<uint32_t>(GpioLedAction::TOGGLE);
+    SystemBus::getInstance().publish(ev);
+    SystemBus::getInstance().dispatchOne();
+    TEST_ASSERT_TRUE(leds.getChannelState(2));
+    TEST_ASSERT_TRUE(hal.getPinLevel(4));
+
+    // Out-of-range channel ignored safely
+    ev.payload.u32[0] = 7;
+    SystemBus::getInstance().publish(ev);
+    SystemBus::getInstance().dispatchOne();
+    TEST_ASSERT_EQUAL_UINT32(2, leds.getCommandCount());
+}
+
+void test_ws2812_led_plugin_rgb_and_blink() {
+    MockWs2812Hal hal;
+    Ws2812LedPlugin rgb(&hal, 5, 255);
+    TEST_ASSERT_TRUE(rgb.begin());
+    TEST_ASSERT_TRUE(hal.isInitialized());
+
+    SystemEvent ev = {};
+    ev.type = GGG_EVT_RGB_LED_CMD;
+    ev.payload.bytes[0] = 200;
+    ev.payload.bytes[1] = 100;
+    ev.payload.bytes[2] = 50;
+    ev.payload.bytes[3] = 1; // BLINK mode
+    ev.payload.u32[1] = 100; // 100ms period
+    SystemBus::getInstance().publish(ev);
+    SystemBus::getInstance().dispatchOne();
+
+    TEST_ASSERT_EQUAL_UINT8(200, hal.getR());
+    TEST_ASSERT_EQUAL_UINT8(100, hal.getG());
+    TEST_ASSERT_EQUAL_UINT8(50, hal.getB());
+
+    // Advance 100ms (10 ticks) -> toggles off
+    for (int i = 0; i < 10; ++i) {
+        rgb.tick();
+    }
+    TEST_ASSERT_EQUAL_UINT8(0, hal.getR());
+    TEST_ASSERT_EQUAL_UINT8(0, hal.getG());
+
+    // Advance another 100ms -> back on
+    for (int i = 0; i < 10; ++i) {
+        rgb.tick();
+    }
+    TEST_ASSERT_EQUAL_UINT8(200, hal.getR());
+}
+
+void test_servo_mg90s_plugin_clamping_and_autodetach() {
+    MockServoHal hal;
+    ServoMg90sPlugin servo(&hal, 6, 500, 2400, 90, 200);
+    TEST_ASSERT_TRUE(servo.begin());
+    TEST_ASSERT_EQUAL_UINT8(90, servo.getAngle());
+    TEST_ASSERT_TRUE(hal.isAttached());
+    TEST_ASSERT_EQUAL_UINT16(1450, hal.getLastPulseUs());
+
+    // Send 250 degrees -> clamps to 180 (2400us)
+    SystemEvent ev = {};
+    ev.type = GGG_EVT_SERVO_CMD;
+    ev.payload.u32[0] = 0;
+    ev.payload.u32[1] = 250;
+    SystemBus::getInstance().publish(ev);
+    SystemBus::getInstance().dispatchOne();
+
+    TEST_ASSERT_EQUAL_UINT8(180, servo.getAngle());
+    TEST_ASSERT_EQUAL_UINT16(2400, hal.getLastPulseUs());
+
+    // Advance 200ms idle -> detaches to protect servo
+    for (int i = 0; i < 20; ++i) {
+        servo.tick();
+    }
+    TEST_ASSERT_FALSE(hal.isAttached());
+    TEST_ASSERT_EQUAL_UINT32(1, hal.getDetachCount());
+}
+
+void test_sd_storage_posix_roundtrip_and_spi_lock() {
+    MockSpiBusLock spiLock;
+    PosixDirectorySdHal sdHal;
+    SdStorage sd(&sdHal, &spiLock, ".pio_test_sd");
+    TEST_ASSERT_TRUE(sd.begin());
+    TEST_ASSERT_TRUE(spiLock.getLockCount() > 0);
+    TEST_ASSERT_EQUAL_UINT32(spiLock.getLockCount(), spiLock.getUnlockCount());
+    TEST_ASSERT_FALSE(spiLock.isLocked());
+
+    // Clean any leftover records from prior interrupted runs
+    for (hal::StorageHandle_t h = 0; h < SdStorage::MAX_RECORDS; ++h) {
+        sd.deleteRecord(h);
+    }
+
+    // Write out-of-order segments + commit
+    hal::StorageHandle_t h1 = sd.beginWrite();
+    TEST_ASSERT_NOT_EQUAL(GGG_INVALID_HANDLE, h1);
+    const uint8_t seg2[5] = { 'W', 'o', 'r', 'l', 'd' };
+    const uint8_t seg1[6] = { 'H', 'e', 'l', 'l', 'o', ' ' };
+    sd.writeDataAt(h1, 6, seg2, 5);
+    sd.writeDataAt(h1, 0, seg1, 6);
+    TEST_ASSERT_TRUE(sd.commitWrite(h1));
+    TEST_ASSERT_EQUAL_size_t(11, sd.getSize(h1));
+    TEST_ASSERT_EQUAL_size_t(1, sd.getCommittedCount());
+    TEST_ASSERT_EQUAL_size_t(11, sd.getUsedBytes());
+
+    uint8_t out[12] = {};
+    TEST_ASSERT_EQUAL_size_t(11, sd.readData(h1, 0, out, 11));
+    TEST_ASSERT_EQUAL_STRING("Hello World", reinterpret_cast<const char*>(out));
+
+    // Abort rollback test
+    hal::StorageHandle_t h2 = sd.beginWrite();
+    TEST_ASSERT_NOT_EQUAL(GGG_INVALID_HANDLE, h2);
+    sd.writeData(h2, seg1, 6);
+    sd.abortWrite(h2);
+    TEST_ASSERT_EQUAL_size_t(1, sd.getCommittedCount());
+
+    // Remount persistence check
+    sd.end();
+    SdStorage sdReboot(&sdHal, &spiLock, ".pio_test_sd");
+    TEST_ASSERT_TRUE(sdReboot.begin());
+    TEST_ASSERT_EQUAL_size_t(1, sdReboot.getCommittedCount());
+    TEST_ASSERT_EQUAL_size_t(11, sdReboot.getSize(h1));
+    TEST_ASSERT_TRUE(sdReboot.deleteRecord(h1));
+    TEST_ASSERT_EQUAL_size_t(0, sdReboot.getCommittedCount());
+    TEST_ASSERT_EQUAL_UINT32(spiLock.getLockCount(), spiLock.getUnlockCount());
+}
+
 int main(void) {
     UNITY_BEGIN();
 
@@ -336,6 +485,12 @@ int main(void) {
     RUN_TEST(test_spi_flash_storage_lifecycle);
     RUN_TEST(test_spi_flash_storage_abort_rollback);
     RUN_TEST(test_spi_flash_storage_random_access);
+
+    // IPNSIG Demo Hardware & SD Storage Plugins
+    RUN_TEST(test_gpio_led_plugin_multi_channel_events);
+    RUN_TEST(test_ws2812_led_plugin_rgb_and_blink);
+    RUN_TEST(test_servo_mg90s_plugin_clamping_and_autodetach);
+    RUN_TEST(test_sd_storage_posix_roundtrip_and_spi_lock);
 
     return UNITY_END();
 }

@@ -1,0 +1,7 @@
+{
+    "name": "ggg_plugin_gpio_led",
+    "version": "1.0.0",
+    "description": "GGG Multi-Channel GPIO LED Actuator Plugin",
+    "frameworks": "*",
+    "platforms": "*"
+}

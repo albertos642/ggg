@@ -1,0 +1,7 @@
+{
+    "name": "ggg_plugin_servo_mg90s",
+    "version": "1.0.0",
+    "description": "GGG MG90S Servo Actuator Plugin",
+    "frameworks": "*",
+    "platforms": "*"
+}

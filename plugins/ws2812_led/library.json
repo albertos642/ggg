@@ -1,0 +1,7 @@
+{
+    "name": "ggg_plugin_ws2812_led",
+    "version": "1.0.0",
+    "description": "GGG WS2812B RGB LED Actuator Plugin",
+    "frameworks": "*",
+    "platforms": "*"
+}

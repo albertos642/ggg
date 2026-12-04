@@ -135,6 +135,12 @@ menu "Hardware Abstraction Layer (HAL) Options"
                 depends on GGG_PLUGIN_SPI_FLASH_STORAGE
                 help
                   External SPI NOR flash memory.
+
+            config GGG_STORAGE_SD_SPI
+                bool "SPI microSD FATFS Storage"
+                depends on GGG_PLUGIN_SD_STORAGE
+                help
+                  External SPI microSD card storage backed by FATFS.
         endchoice
 
         config GGG_STORAGE_CUSTOM_OVERRIDE

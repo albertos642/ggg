@@ -113,4 +113,21 @@ if GGG_PLUGIN_BUTTON
         help
           Numeric identifier placed into payload.u32[0] upon button trigger.
 
+    config GGG_BUTTON2_ENABLE
+        bool "Enable Secondary Pushbutton (Button 2)"
+        default n
+        help
+          Enables a second hardware pushbutton on an independent GPIO pin
+          with its own event trigger code (used on Node A for dual-path demo).
+
+    if GGG_BUTTON2_ENABLE
+        config GGG_BUTTON2_PIN
+            int "Secondary Button GPIO Pin"
+            default 6
+
+        config GGG_BUTTON2_EVENT_CODE
+            int "Secondary Button Trigger Code"
+            default 2
+    endif
+
 endif

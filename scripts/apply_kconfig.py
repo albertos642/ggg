@@ -364,7 +364,14 @@ def main():
 
             try:
                 platform = env.PioPlatform()
-                for pkg_name in platform.packages.keys():
+                active_fw_pkgs = set()
+                for fw in env.get("PIOFRAMEWORK", []):
+                    fw_info = platform.frameworks.get(fw, {})
+                    if fw_info.get("package"):
+                        active_fw_pkgs.add(fw_info["package"])
+                for pkg_name, pkg_opts in platform.packages.items():
+                    if pkg_opts.get("optional", False) and pkg_name not in active_fw_pkgs:
+                        continue
                     pkg_dir = platform.get_package_dir(pkg_name)
                     if pkg_dir:
                         libs_dir = os.path.join(pkg_dir, "libraries")

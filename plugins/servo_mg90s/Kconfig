@@ -1,0 +1,36 @@
+# @file Kconfig
+# @brief Configuration menu for GGG MG90S Servo Actuator Plugin.
+
+menuconfig GGG_PLUGIN_SERVO_MG90S
+    bool "Servo Motor MG90S PWM Actuator Plugin"
+    default n
+    help
+      Enables event-driven 0-180 degree positioning via GGG_EVT_SERVO_CMD (0x0202).
+
+if GGG_PLUGIN_SERVO_MG90S
+
+    config GGG_SERVO_PIN
+        int "Servo PWM GPIO Pin"
+        default 6
+
+    config GGG_SERVO_MIN_US
+        int "Minimum Pulse Width (microseconds at 0 deg)"
+        default 500
+        range 400 1000
+
+    config GGG_SERVO_MAX_US
+        int "Maximum Pulse Width (microseconds at 180 deg)"
+        default 2400
+        range 1800 2600
+
+    config GGG_SERVO_DEFAULT_ANGLE
+        int "Initial Power-On Angle (degrees)"
+        default 90
+        range 0 180
+
+    config GGG_SERVO_AUTO_DETACH_MS
+        int "Auto-Detach Idle Timeout (ms, 0 = hold torque permanently)"
+        default 1500
+        range 0 10000
+
+endif

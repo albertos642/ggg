@@ -1,0 +1,7 @@
+{
+    "name": "ggg_plugin_sd_storage",
+    "version": "1.0.0",
+    "description": "GGG SPI microSD Card FATFS IStorage Plugin",
+    "frameworks": "*",
+    "platforms": "*"
+}

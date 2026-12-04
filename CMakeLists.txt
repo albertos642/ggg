@@ -12,13 +12,23 @@ idf_component_register(
         "lib/hal_ram_storage/include" 
         "plugins/button/include"
         "plugins/spi_flash_storage/include"
+        "plugins/gpio_led/include"
+        "plugins/ws2812_led/include"
+        "plugins/servo_mg90s/include"
+        "plugins/sd_storage/include"
     SRCS 
         "lib/system_bus/src/SystemBus.cpp" 
         "lib/hal_ram_storage/src/RamStorage.cpp"
         "plugins/button/src/ButtonPlugin.cpp"
+        "plugins/gpio_led/src/GpioLedPlugin.cpp"
+        "plugins/ws2812_led/src/Ws2812LedPlugin.cpp"
+        "plugins/servo_mg90s/src/ServoMg90sPlugin.cpp"
+        "plugins/sd_storage/src/SdStorage.cpp"
     REQUIRES 
         freertos 
         driver 
         esp_timer 
         esp_hw_support
+        fatfs
+        sdmmc
 )

@@ -1,0 +1,40 @@
+# @file Kconfig
+# @brief Configuration menu for GGG Multi-Channel GPIO LED Plugin.
+#
+# @author Alberto Soncini <alberto@synergon-lab.xyz>
+# @copyright Copyright (c) 2012-2026 Alberto Soncini.
+# @license GPL-3.0-or-later
+
+menuconfig GGG_PLUGIN_GPIO_LED
+    bool "Multi-Channel GPIO LED Actuator Plugin"
+    default n
+    help
+      Enables event-driven control of up to 8 digital LED channels
+      via GGG_EVT_GPIO_LED_CMD (0x0200).
+
+if GGG_PLUGIN_GPIO_LED
+
+    config GGG_GPIO_LED_CHANNEL_COUNT
+        int "Number of Configured LED Channels"
+        default 3
+        range 1 8
+
+    config GGG_GPIO_LED_CH0_PIN
+        int "Channel 0 GPIO Pin (e.g. Red LED)"
+        default 2
+
+    config GGG_GPIO_LED_CH1_PIN
+        int "Channel 1 GPIO Pin (e.g. Green LED)"
+        depends on GGG_GPIO_LED_CHANNEL_COUNT > 1
+        default 3
+
+    config GGG_GPIO_LED_CH2_PIN
+        int "Channel 2 GPIO Pin (e.g. Blue LED)"
+        depends on GGG_GPIO_LED_CHANNEL_COUNT > 2
+        default 4
+
+    config GGG_GPIO_LED_ACTIVE_HIGH
+        bool "LEDs are Active High"
+        default y
+
+endif

@@ -42,6 +42,14 @@ constexpr EventId_t GGG_EVT_CONSOLE_LOG    = 0x0020; // Console log message (pay
 constexpr EventId_t GGG_EVT_STATUS_LED_REQ = 0x0030; // Status LED pulse/state request (payload.u32[0] = pattern/duration)
 constexpr EventId_t GGG_EVT_APP_TRIGGER    = 0x0100; // Generic input trigger (payload.u32[0] = trigger ID)
 
+// Hardware Actuator Command Events (0x0200 - 0x02FF)
+// 0x0200: u32[0] = channelIndex (0..7), u32[1] = action (0=OFF, 1=ON, 2=TOGGLE)
+constexpr EventId_t GGG_EVT_GPIO_LED_CMD   = 0x0200;
+// 0x0201: bytes[0]=R, bytes[1]=G, bytes[2]=B, bytes[3]=mode (0=SOLID, 1=BLINK), u32[1]=periodMs/channel
+constexpr EventId_t GGG_EVT_RGB_LED_CMD    = 0x0201;
+// 0x0202: u32[0] = channelIndex (0..3), u32[1] = angleDeg (0..180)
+constexpr EventId_t GGG_EVT_SERVO_CMD      = 0x0202;
+
 struct SystemEvent {
     EventId_t  type;       // Unique event identifier
     ModuleId_t source;     // Source module ID (e.g. 0x01 for Plugin A)
