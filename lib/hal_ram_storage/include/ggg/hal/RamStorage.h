@@ -34,7 +34,8 @@
 #endif
 
 // Default compile-time configuration fallback if not set via Kconfig
-#if (defined(CONFIG_GGG_STORAGE_CUSTOM_OVERRIDE) || defined(CONFIG_GGG_STORAGE_FLASH_SPI)) && !defined(RUN_NATIVE_TESTS)
+// Keep RamStorage alive on ESP32 so SD-enabled nodes can fall back cleanly to PSRAM RAM storage if SD mount fails.
+#if (defined(CONFIG_GGG_STORAGE_CUSTOM_OVERRIDE) || defined(CONFIG_GGG_STORAGE_FLASH_SPI)) && !defined(RUN_NATIVE_TESTS) && !defined(ESP_PLATFORM)
 #undef CONFIG_GGG_STORAGE_RAM_POOL_SIZE
 #define CONFIG_GGG_STORAGE_RAM_POOL_SIZE 0
 #undef CONFIG_GGG_STORAGE_MAX_RECORDS

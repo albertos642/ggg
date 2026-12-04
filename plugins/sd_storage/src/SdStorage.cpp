@@ -191,6 +191,9 @@ public:
 
         gpio_set_direction(static_cast<gpio_num_t>(pinCs), GPIO_MODE_OUTPUT);
         gpio_set_level(static_cast<gpio_num_t>(pinCs), 1);
+        gpio_set_pull_mode(static_cast<gpio_num_t>(pinCs), GPIO_PULLUP_ONLY);
+        gpio_set_pull_mode(static_cast<gpio_num_t>(pinMiso), GPIO_PULLUP_ONLY);
+        gpio_set_pull_mode(static_cast<gpio_num_t>(pinMosi), GPIO_PULLUP_ONLY);
 
         spi_host_device_t spiHost = (hostId == 2) ? SPI2_HOST : SPI3_HOST;
         spi_bus_config_t busCfg = {};
@@ -213,6 +216,7 @@ public:
 
         sdmmc_host_t host = SDSPI_HOST_DEFAULT();
         host.slot = spiHost;
+        host.max_freq_khz = 10000;
 
         sdspi_device_config_t slotCfg = SDSPI_DEVICE_CONFIG_DEFAULT();
         slotCfg.gpio_cs = static_cast<gpio_num_t>(pinCs);

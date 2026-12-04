@@ -30,7 +30,7 @@ if GGG_SYSTEM_BUS
 
 config GGG_SYSTEM_BUS_MAX_LISTENERS
     int "Maximum Registered Listeners"
-    default 10
+    default 16
     help
       Maximum number of observers/plugins that can subscribe to the SystemBus simultaneously.
 
