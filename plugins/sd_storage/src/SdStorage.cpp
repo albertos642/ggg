@@ -18,10 +18,13 @@
 
 #if defined(ESP_PLATFORM)
 #include <esp_vfs_fat.h>
+#include <esp_log.h>
 #include <sdmmc_cmd.h>
 #include <driver/sdspi_host.h>
 #include <driver/spi_common.h>
 #include <driver/gpio.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
 #endif
 
 namespace ggg {
@@ -173,6 +176,7 @@ public:
         int pinSck = 12;
         int pinMosi = 11;
         int pinMiso = 13;
+        int pinCd = -1;
 #if defined(CONFIG_GGG_SD_SPI_HOST)
         hostId = CONFIG_GGG_SD_SPI_HOST;
 #endif
@@ -188,12 +192,26 @@ public:
 #if defined(CONFIG_GGG_SD_PIN_MISO)
         pinMiso = CONFIG_GGG_SD_PIN_MISO;
 #endif
+#if defined(CONFIG_GGG_SD_PIN_CD)
+        pinCd = CONFIG_GGG_SD_PIN_CD;
+#endif
+
+        if (pinCd >= 0) {
+            gpio_set_direction(static_cast<gpio_num_t>(pinCd), GPIO_MODE_INPUT);
+            gpio_set_pull_mode(static_cast<gpio_num_t>(pinCd), GPIO_PULLUP_ONLY);
+            ESP_LOGI("SdStorage", "SD SPI init: host=%d CS=%d SCK=%d MOSI=%d MISO=%d CD=%d (level=%d)",
+                     hostId, pinCs, pinSck, pinMosi, pinMiso, pinCd, gpio_get_level(static_cast<gpio_num_t>(pinCd)));
+        } else {
+            ESP_LOGI("SdStorage", "SD SPI init: host=%d CS=%d SCK=%d MOSI=%d MISO=%d CD=disabled",
+                     hostId, pinCs, pinSck, pinMosi, pinMiso);
+        }
 
         gpio_set_direction(static_cast<gpio_num_t>(pinCs), GPIO_MODE_OUTPUT);
         gpio_set_level(static_cast<gpio_num_t>(pinCs), 1);
         gpio_set_pull_mode(static_cast<gpio_num_t>(pinCs), GPIO_PULLUP_ONLY);
         gpio_set_pull_mode(static_cast<gpio_num_t>(pinMiso), GPIO_PULLUP_ONLY);
         gpio_set_pull_mode(static_cast<gpio_num_t>(pinMosi), GPIO_PULLUP_ONLY);
+        vTaskDelay(pdMS_TO_TICKS(100));
 
         spi_host_device_t spiHost = (hostId == 2) ? SPI2_HOST : SPI3_HOST;
         spi_bus_config_t busCfg = {};
@@ -210,22 +228,29 @@ public:
         }
 
         esp_vfs_fat_sdmmc_mount_config_t mountCfg = {};
-        mountCfg.format_if_mount_failed = false;
+        mountCfg.format_if_mount_failed = true;
         mountCfg.max_files = 8;
         mountCfg.allocation_unit_size = 16 * 1024;
 
         sdmmc_host_t host = SDSPI_HOST_DEFAULT();
         host.slot = spiHost;
-        host.max_freq_khz = 10000;
+        host.max_freq_khz = 4000;
 
         sdspi_device_config_t slotCfg = SDSPI_DEVICE_CONFIG_DEFAULT();
         slotCfg.gpio_cs = static_cast<gpio_num_t>(pinCs);
         slotCfg.host_id = spiHost;
+        slotCfg.gpio_cd = SDSPI_SLOT_NO_CD;
 
+        esp_log_level_set("sdmmc_cmd", ESP_LOG_DEBUG);
+        esp_log_level_set("sdspi_host", ESP_LOG_DEBUG);
         esp_err_t err = esp_vfs_fat_sdspi_mount(_mountPath, &host, &slotCfg, &mountCfg, &_card);
+        esp_log_level_set("sdmmc_cmd", ESP_LOG_WARN);
+        esp_log_level_set("sdspi_host", ESP_LOG_WARN);
         if (err != ESP_OK) {
+            ESP_LOGW("SdStorage", "esp_vfs_fat_sdspi_mount(%s) failed: %s (0x%x)", _mountPath, esp_err_to_name(err), err);
             return false;
         }
+        sdmmc_card_print_info(stdout, _card);
         return PosixDirectorySdHal::mount(_mountPath);
     }
 

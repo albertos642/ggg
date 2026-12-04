@@ -35,6 +35,11 @@ if GGG_PLUGIN_SD_STORAGE
         int "Shared SPI MISO GPIO"
         default 13
 
+    config GGG_SD_PIN_CD
+        int "microSD Card Detect (CD) GPIO (-1 = disabled)"
+        default -1
+        range -1 48
+
     config GGG_SD_MAX_RECORDS
         int "Maximum Concurrent Records"
         default 64
