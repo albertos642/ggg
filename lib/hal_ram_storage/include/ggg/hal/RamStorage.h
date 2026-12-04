@@ -47,7 +47,11 @@
 #endif
 
 #ifndef CONFIG_GGG_STORAGE_RAM_POOL_SIZE
+#if defined(ESP_PLATFORM)
+#define CONFIG_GGG_STORAGE_RAM_POOL_SIZE 65536
+#else
 #define CONFIG_GGG_STORAGE_RAM_POOL_SIZE 4096
+#endif
 #endif
 
 namespace ggg {

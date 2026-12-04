@@ -162,14 +162,14 @@ menu "Hardware Abstraction Layer (HAL) Options"
             default 65536 if CHIP_ESP32S3
             default 16384 if CHIP_HOST_NATIVE
             default 4096
-            depends on GGG_STORAGE_RAM_POOL && !GGG_STORAGE_CUSTOM_OVERRIDE
+            depends on (GGG_STORAGE_RAM_POOL || (GGG_STORAGE_SD_SPI && CHIP_ESP32S3)) && !GGG_STORAGE_CUSTOM_OVERRIDE
             help
               Total bytes reserved for the RAM storage pool.
 
         if HAS_PSRAM
         config GGG_STORAGE_RAM_IN_PSRAM
             bool "Allocate RAM Storage Pool in External PSRAM"
-            depends on GGG_STORAGE_RAM_POOL && !GGG_STORAGE_CUSTOM_OVERRIDE
+            depends on (GGG_STORAGE_RAM_POOL || GGG_STORAGE_SD_SPI) && !GGG_STORAGE_CUSTOM_OVERRIDE
             default y
             help
               Allocates the block pool dynamically at startup in the 2MB external PSRAM
